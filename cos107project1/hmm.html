@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="icon" href="download (1).jpg" type="image.png">
+
+<style>
+body{
+  background: linear-gradient(135deg,#1f1f1f,#2c3e50);
+  min-height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  font-family:'Segoe UI',sans-serif;
+  color:black;
+}
+
+.card{
+  width:100%;
+  max-width:700px;
+  background:rgba(255,255,255,0.07);
+  backdrop-filter:blur(15px);
+  border-radius:20px;
+  padding:40px;
+  box-shadow:0 20px 40px rgba(0,0,0,0.6);
+  animation:fadeIn 0.6s ease;
+}
+
+input, select{
+  background:rgba(242, 240, 240, 0.1) !important;
+  border:none !important;
+  color:black !important;
+}
+
+input::placeholder{
+  color:#ccc;
+}
+
+.btn-modern{
+  border-radius:25px;
+  padding:8px 20px;
+  font-weight:600;
+  transition:0.3s;
+}
+
+.btn-modern:hover{
+  transform:scale(1.05);
+}
+
+.option-btn{
+  width:100%;
+  margin:8px 0;
+  border-radius:25px;
+}
+
+.progress{
+  height:8px;
+  border-radius:20px;
+  margin-bottom:15px;
+}
+
+@keyframes fadeIn{
+  from{opacity:0;transform:translateY(20px);}
+  to{opacity:1;transform:translateY(0);}
+}
+</style>
+</head>
+
+<body>
+
+<div class="card text-center" id="form-screen">
+  <h3>Software Engineering Quiz</h3>
+  <p class="mb-3">Enter your details to begin</p>
+
+  <input type="text" id="name" class="form-control mb-3" placeholder="Full Name">
+
+  <select id="level" class="form-control mb-3">
+    <option value="">Select Level</option>
+    <option>100 Level</option>
+    <option>200 Level</option>
+    <option>300 Level</option>
+    <option>400 Level</option>
+    <option>500 Level</option>
+  </select>
+
+  <button class="btn btn-light btn-modern" onclick="startQuiz()">Begin Quiz</button>
+</div>
+
+<div class="card text-center d-none" id="quiz-screen">
+  <div class="progress">
+    <div class="progress-bar bg-info" id="progress-bar"></div>
+  </div>
+
+  <h5 id="question"></h5>
+  <div id="options"></div>
+
+  <div class="d-flex justify-content-between mt-3">
+    <button class="btn btn-secondary btn-modern" id="prev-btn">Previous</button>
+    <button class="btn btn-info btn-modern" id="next-btn">Next</button>
+  </div>
+
+  <div id="result" class="mt-3"></div>
+</div>
+
+<div class="card text-center d-none" id="result-screen">
+  <h4>Quiz Status: Done</h4>
+  <div id="final-score" class="mt-3"></div>
+
+  <hr class="my-4">
+
+
+</div>
+
+<script>
+const questionBank=[
+  {question:"What does SDLC stand for?", options:["Software Development Life Cycle","System Design Logic Code","Structured Data Level Control","Software Deployment Loop Chain"], answer:"Software Development Life Cycle"},
+  {question:"Which model is risk-driven?", options:["Waterfall","Spiral","V-Model","Big Bang"], answer:"Spiral"},
+  {question:"SOLID principle 'O' stands for?", options:["Object Control","Open/Closed Principle","Operational Logic","Object Classification"], answer:"Open/Closed Principle"},
+  {question:"Which testing focuses on individual components?", options:["Integration Testing","Unit Testing","System Testing","Acceptance Testing"], answer:"Unit Testing"},
+  {question:"Which tool is used for version control?", options:["Git","Docker","Jira","Figma"], answer:"Git"},
+  {question:"Which diagram models system structure?", options:["Sequence Diagram","Class Diagram","Use Case Diagram","Activity Diagram"], answer:"Class Diagram"},
+  {question:"Agile methodology emphasizes?", options:["Heavy documentation","Flexibility and collaboration","No client interaction","Strict planning"], answer:"Flexibility and collaboration"},
+  {question:"Encapsulation is mainly about?", options:["Data hiding","Code duplication","Inheritance","Overloading"], answer:"Data hiding"},
+  {question:"Which is NOT an Agile framework?", options:["Scrum","Kanban","Waterfall","XP"], answer:"Waterfall"},
+  {question:"DevOps combines?", options:["Design & Testing","Development & Operations","Deployment & Coding","Data & Security"], answer:"Development & Operations"}
+];
+
+let questions=[];
+let index=0;
+let score=0;
+let currentUser="";
+
+
+const formScreen=document.getElementById("form-screen");
+const quizScreen=document.getElementById("quiz-screen");
+const resultScreen=document.getElementById("result-screen");
+
+const questionEl=document.getElementById("question");
+const optionsEl=document.getElementById("options");
+const resultEl=document.getElementById("result");
+const progressBar=document.getElementById("progress-bar");
+const finalScore=document.getElementById("final-score");
+
+
+const prevBtn=document.getElementById("prev-btn");
+const nextBtn=document.getElementById("next-btn");
+
+
+function shuffle(array){
+  for(let i=array.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [array[i],array[j]]=[array[j],array[i]];
+  }
+  return array;
+}
+
+
+function startQuiz(){
+  const name=document.getElementById("name").value.trim();
+  const level=document.getElementById("level").value;
+
+  if(!name || !level){
+    alert("Please fill all fields.");
+    return;
+  }
+
+  currentUser=`${name} (${level})`;
+  questions = shuffle([...questionBank]);
+  index=0;
+  score=0;
+
+  formScreen.classList.add("d-none");
+  resultScreen.classList.add("d-none");
+  quizScreen.classList.remove("d-none");
+
+  loadQuestion();
+}
+
+
+function loadQuestion(){
+  resultEl.innerHTML="";
+  optionsEl.innerHTML="";
+
+  const q = questions[index];
+  questionEl.textContent = q.question;
+  progressBar.style.width = ((index/questions.length)*100)+"%";
+
+  q.options.forEach(option=>{
+      const btn=document.createElement("button");
+      btn.className="btn btn-outline-light option-btn";
+      btn.textContent=option;
+      btn.onclick=()=>selectOption(option);
+      optionsEl.appendChild(btn);
+  });
+
+  prevBtn.disabled = index === 0;
+
+
+  nextBtn.textContent = (index === questions.length - 1) ? "Submit" : "Next";
+}
+
+
+function selectOption(selected){
+  const correct=questions[index].answer;
+  if(selected===correct){
+    score++;
+    resultEl.innerHTML='<div class="text-success">Correct ✔</div>';
+  }else{
+    resultEl.innerHTML=`<div class="text-danger">Wrong ❌ Correct: ${correct}</div>`;
+  }
+}
+
+
+prevBtn.onclick=()=>{
+  if(index>0){
+    index--;
+    loadQuestion();
+  }
+};
+
+nextBtn.onclick=()=>{
+  if(index < questions.length - 1){
+    index++;
+    loadQuestion();
+  } else {
+    showResult();
+  }
+};
+
+
+function showResult(){
+  quizScreen.classList.add("d-none");
+  resultScreen.classList.remove("d-none");
+
+
+  finalScore.innerHTML=`<h5>Your Score: ${score} / ${questions.length}</h5>
+  <button class="btn btn-light mt-3" onclick="restartQuiz()">Restart Quiz</button>`;
+
+
+}
+
+
+
+function restartQuiz(){
+  index=0;
+  score=0;
+  document.getElementById("name").value="";
+  document.getElementById("level").value="";
+  resultScreen.classList.add("d-none");
+  formScreen.classList.remove("d-none");
+}
+</script>
+
+</body>
+</html>
